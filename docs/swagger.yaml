@@ -1,0 +1,331 @@
+basePath: /
+definitions:
+  model.AuthInputLogin:
+    properties:
+      email:
+        example: cepy@mail.com
+        type: string
+      password:
+        example: password123
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  model.AuthInputRegister:
+    properties:
+      address:
+        type: string
+      email:
+        example: cepy@mail.com
+        type: string
+      name:
+        example: Cepy Ramdhani Fandi
+        type: string
+      password:
+        example: password123
+        maxLength: 72
+        minLength: 6
+        type: string
+      phone:
+        maxLength: 15
+        minLength: 9
+        type: string
+    required:
+    - address
+    - email
+    - name
+    - password
+    - phone
+    type: object
+  model.Book:
+    properties:
+      author:
+        type: string
+      available_stock:
+        type: integer
+      category_id:
+        type: integer
+      id:
+        type: integer
+      owning_stock:
+        type: integer
+      publisher_id:
+        type: integer
+      rent_fee:
+        type: number
+      title:
+        type: string
+    type: object
+  model.Customer:
+    properties:
+      address:
+        type: string
+      created_at:
+        type: string
+      deposit:
+        type: number
+      id:
+        type: integer
+      membership_status:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+      user_id:
+        type: integer
+    type: object
+  model.DepositTransactions:
+    properties:
+      amount:
+        type: number
+      created_at:
+        type: string
+      customer_id:
+        type: integer
+      id:
+        type: integer
+      type:
+        type: string
+    type: object
+  model.DepositTransactionsRequest:
+    properties:
+      amount:
+        type: integer
+    type: object
+  model.LoginResponse:
+    properties:
+      data:
+        properties:
+          email:
+            type: string
+        type: object
+      message:
+        type: string
+      token:
+        type: string
+    type: object
+  model.Response:
+    properties:
+      response_code:
+        example: "00"
+        type: string
+      response_data: {}
+      response_desc:
+        example: Success
+        type: string
+    type: object
+  model.UserRegisterResponse:
+    properties:
+      address:
+        type: string
+      deposit:
+        type: integer
+      email:
+        type: string
+      id:
+        type: integer
+      membership_status:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: bookrent API with smtp gmail integration
+  title: GYM API
+  version: "1.0"
+paths:
+  /books:
+    get:
+      description: Mengambil seluruh workout milik user yang sedang login
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.Response'
+            - properties:
+                response_data:
+                  items:
+                    $ref: '#/definitions/model.Book'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.Response'
+      summary: Ambil daftar buku
+      tags:
+      - books
+  /customers/profile:
+    get:
+      description: Mengambil profil customer yang sedang login
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.Response'
+            - properties:
+                response_data:
+                  $ref: '#/definitions/model.Customer'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.Response'
+      security:
+      - BearerAuth: []
+      summary: Ambil profil customer
+      tags:
+      - Customer
+  /customers/topup:
+    post:
+      consumes:
+      - application/json
+      description: Membuat data workout baru milik user yang sedang login
+      parameters:
+      - description: Payload workout baru
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.DepositTransactionsRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.Response'
+            - properties:
+                response_data:
+                  $ref: '#/definitions/model.DepositTransactions'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.Response'
+      security:
+      - BearerAuth: []
+      summary: Top up saldo
+      tags:
+      - Customer
+  /users/login:
+    post:
+      consumes:
+      - application/json
+      description: Autentikasi user menggunakan email dan password serta mengembalikan
+        JWT token
+      parameters:
+      - description: Payload login user
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.AuthInputLogin'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.Response'
+            - properties:
+                response_data:
+                  $ref: '#/definitions/model.LoginResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.Response'
+      summary: Login user
+      tags:
+      - Auth
+  /users/register:
+    post:
+      consumes:
+      - application/json
+      description: Mendaftarkan akun customer baru untuk mengakses bookrent API
+      parameters:
+      - description: Payload registrasi user
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.AuthInputRegister'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.Response'
+            - properties:
+                response_data:
+                  $ref: '#/definitions/model.UserRegisterResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.Response'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/model.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.Response'
+      summary: Register customer baru
+      tags:
+      - Auth
+schemes:
+- http
+- https
+securityDefinitions:
+  BearerAuth:
+    description: 'Masukkan token dengan format: Bearer <token>'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
